@@ -22,7 +22,7 @@ create table public.sheet_items (
   active boolean not null default true,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  constraint sheet_items_kind check (kind in ('check', 'version')),
+  constraint sheet_items_kind check (kind in ('check', 'version', 'value')),
   constraint sheet_items_section_len check (char_length(btrim(section)) between 1 and 60),
   constraint sheet_items_section_hint_len check (char_length(section_hint) <= 80),
   constraint sheet_items_group_len check (char_length(group_label) <= 80),
@@ -189,12 +189,22 @@ select * from (values
   -- DTC 여부
   ('DTC 여부', 'GDS 고장코드', '', '전방레이더', 'No DTC, 과거 고장도 확인 필요', '', 'check', 10),
   ('DTC 여부', 'GDS 고장코드', '', '전방카메라', 'No DTC, 과거 고장도 확인 필요', '', 'check', 20),
-  ('DTC 여부', 'GDS 고장코드', '', '주차카메라', 'No DTC, 과거 고장도 확인 필요', '', 'check', 30),
+  ('DTC 여부', 'GDS 고장코드', '', '코너레이더', 'No DTC, 과거 고장도 확인 필요', '', 'check', 30),
   -- 버전 확인
   ('버전 확인', 'GDS 사양정보', '', '전방레이더', 'HW : 1.00 / SW : 1.00 / 내부버전 : 2661.XB26.FR_RDR00000000', '', 'version', 110),
-  ('버전 확인', 'GDS 사양정보', '', '측방레이더', 'HW : 1.00 / SW : 1.01 / 내부버전 : 26A1.9R26.RR_C_RDR_LH000', '', 'version', 120),
+  ('버전 확인', 'GDS 사양정보', '', '코너레이더', 'HW : 1.00 / SW : 1.01 / 내부버전 : 26A1.9R26.RR_C_RDR_LH000', '', 'version', 120),
   ('버전 확인', 'GDS 사양정보', '', '전방카메라', 'HW : 1.00 / SW : 1.01 / 내부버전 : 26A1.9R26.FR_CMR_2-00000', '', 'version', 130),
   ('버전 확인', 'GDS 사양정보', '', 'ICC카메라', 'HW : 1.01 / SW - Unit1 : 1.02, Unit2 : 1.02', '', 'version', 140),
+  -- 보정값 확인 (값 입력 전용)
+  ('보정값 확인', 'GDS 부가기능', '전방카메라', '상하', '전방카메라 상하 보정값', '', 'value', 150),
+  ('보정값 확인', 'GDS 부가기능', '전방카메라', '좌우', '전방카메라 좌우 보정값', '', 'value', 155),
+  ('보정값 확인', 'GDS 부가기능', '전방카메라', '회전', '전방카메라 회전 보정값', '', 'value', 160),
+  ('보정값 확인', 'GDS 부가기능', '전방레이더', '수직', '전방레이더 수직 보정값', '', 'value', 165),
+  ('보정값 확인', 'GDS 부가기능', '전방레이더', '수평', '전방레이더 수평 보정값', '', 'value', 170),
+  ('보정값 확인', 'GDS 부가기능', '코너레이더', 'FL', '코너레이더 FL 보정값', '', 'value', 175),
+  ('보정값 확인', 'GDS 부가기능', '코너레이더', 'FR', '코너레이더 FR 보정값', '', 'value', 180),
+  ('보정값 확인', 'GDS 부가기능', '코너레이더', 'RL', '코너레이더 RL 보정값', '', 'value', 185),
+  ('보정값 확인', 'GDS 부가기능', '코너레이더', 'RR', '코너레이더 RR 보정값', '', 'value', 190),
   -- USM 점검
   ('USM 점검', '설정 › 차량 › 운전자 보조', '1. 기본', '', '차로이탈방지 보조 Off/On + Off', '이전', 'check', 210),
   ('USM 점검', '설정 › 차량 › 운전자 보조', '1. 기본', '', '(A2 Only) 후측방 모니터 Off/On + Off', '이전', 'check', 220),
@@ -212,15 +222,8 @@ select * from (values
   ('스위치 동작', '핸들 스위치', '', '전방카메라', '차선유지 심볼 숏키 - LFA심볼 (On-차선 미인식:회색, 인식:녹색 / Off - 점멸)', '', 'check', 420),
   -- USM 초기화
   ('USM 초기화', '', '', '초기 설정', '초기화 후 On 확인 (설정-일반-초기화)', 'USM On', 'check', 510),
-  -- SVM / BVM / PDW (사진에서 메모로 가려진 부분 - 필요에 맞게 '항목' 탭에서 수정하세요)
-  ('SVM 점검', '', '', '탑뷰', '화면 정상 출력 확인', '시동 ON 상태', 'check', 610),
-  ('SVM 점검', '', '', '전방뷰', '화면 정상 출력 확인', '시동 ON 상태', 'check', 620),
-  ('SVM 점검', '', '', '후방뷰', '화면 정상 출력 확인', '시동 ON 상태', 'check', 630),
-  ('SVM 점검', '', '', '좌측방뷰', '화면 정상 출력 확인', '시동 ON 상태', 'check', 640),
-  ('SVM 점검', '', '', '우측방뷰', '화면 정상 출력 확인', '시동 ON 상태', 'check', 650),
-  ('BVM', '', '', '후측방 모니터', '화면 정상 출력 확인', '', 'check', 710),
-  ('PDW', '', '', '주차 거리 경고', '경고음/화면 표시 정상 확인', '', 'check', 810),
-  -- RSPA
-  ('RSPA', '', '', '기능 진입 유무 확인', '카메라 스위치 롱키 입력시 RSPA 기능 진입 유무 확인', '시동 ON 상태', 'check', 910)
+  -- PDW (사진에서 메모로 가려진 부분 - 필요에 맞게 '항목' 탭에서 수정하세요)
+  -- ※ SVM / BVM / RSPA 는 점검 대상이 아니라 제외했다.
+  ('PDW', '', '', '주차 거리 경고', '경고음/화면 표시 정상 확인', '', 'check', 810)
 ) as seed(section, section_hint, group_label, part, criteria, expected, kind, sort_order)
 where not exists (select 1 from public.sheet_items);

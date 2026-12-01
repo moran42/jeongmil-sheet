@@ -332,7 +332,7 @@ dialog#sheet::backdrop { background: rgba(8, 12, 28, .5); backdrop-filter: blur(
 .field textarea { min-height: 110px; resize: vertical; }
 .field.two { grid-template-columns: 1fr 1fr; gap: 10px; }
 .field.two > div { display: grid; gap: 6px; }
-.radio { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.radio { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
 .radio label { cursor: pointer; }
 .radio input { position: absolute; opacity: 0; }
 .radio span { display: block; padding: 11px 12px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface-2); font-weight: 700; font-size: 14px; text-align: center; }

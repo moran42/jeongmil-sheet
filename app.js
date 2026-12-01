@@ -620,6 +620,8 @@ function cardHtml(vid, it) {
     ${it.kind === 'version' ? `<div class="valrow">
       <input data-field="value_text" inputmode="text" placeholder="확인된 버전/값 입력" maxlength="300" value="${esc(c.value_text)}" aria-label="확인된 값">
       <button class="btn ghost sm" data-action="same" style="min-height:44px">기준과 동일</button></div>` : ''}
+    ${it.kind === 'value' ? `<div class="valrow">
+      <input data-field="value_text" inputmode="decimal" placeholder="보정값 입력" maxlength="300" value="${esc(c.value_text)}" aria-label="보정값"></div>` : ''}
     <div class="ctrl">
       <div class="seg" role="group" aria-label="점검 결과">
         ${['ok', 'ng', 'na'].map((s) => `<button data-action="set" data-status="${s}" aria-pressed="${c.status === s}">${s === 'ok' ? icon('check') : s === 'ng' ? icon('alert') : icon('minus')}${STATUS_LABEL[s]}</button>`).join('')}
@@ -783,8 +785,9 @@ function openItemForm(item, presetSection = '') {
         <input id="iexp" maxlength="300" value="${esc(it.expected)}" placeholder="예) 이전, Default On"></div>
       <div class="field"><span class="lab">입력 방식</span>
         <div class="radio">
-          <label><input type="radio" name="kind" value="check" ${it.kind !== 'version' ? 'checked' : ''}><span>체크만</span></label>
-          <label><input type="radio" name="kind" value="version" ${it.kind === 'version' ? 'checked' : ''}><span>값 입력 포함</span></label>
+          <label><input type="radio" name="kind" value="check" ${!['version', 'value'].includes(it.kind) ? 'checked' : ''}><span>체크만</span></label>
+          <label><input type="radio" name="kind" value="version" ${it.kind === 'version' ? 'checked' : ''}><span>값 입력 + 기준과 동일</span></label>
+          <label><input type="radio" name="kind" value="value" ${it.kind === 'value' ? 'checked' : ''}><span>값 입력만 (보정값)</span></label>
         </div></div>
       <div class="actions ${isNew ? '' : 'row'}">
         ${isNew ? '' : '<button type="button" class="btn danger" id="iDel">삭제</button>'}
