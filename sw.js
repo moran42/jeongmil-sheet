@@ -1,5 +1,5 @@
 // 앱 셸만 캐시합니다(오프라인에서도 화면이 열림). Supabase 요청은 건드리지 않습니다.
-const CACHE = 'sheet-shell-v2';
+const CACHE = 'sheet-shell-v3';
 const SHELL = [
   './', 'index.html', 'styles.css', 'app.js', 'api.js',
   'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png',

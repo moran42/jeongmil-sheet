@@ -146,7 +146,7 @@ h1, h2, h3, h4, p { margin: 0; }
 }
 .home-main .chips { margin-top: 14px; }
 
-.vlist { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 10px; }
+.vlist { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 10px; }
 .vcard {
   display: flex; align-items: center; gap: 14px; padding: 14px;
   background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow);
@@ -165,6 +165,33 @@ h1, h2, h3, h4, p { margin: 0; }
 .vmain { flex: 1; min-width: 0; }
 .vno { display: block; font-size: 17px; font-weight: 800; letter-spacing: -.01em; overflow-wrap: anywhere; }
 .vmeta { display: block; margin-top: 2px; font-size: 13px; color: var(--muted); }
+#vlist { margin-top: 6px; }
+.vsec { margin-top: 12px; }
+.vsec-h {
+  display: flex; align-items: center; gap: 8px; padding: 0 4px;
+  font-size: 15px; font-weight: 800; letter-spacing: -.01em;
+}
+.vsec-h .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--na); }
+.vsec[data-group="doing"] .vsec-h .dot { background: var(--brand); }
+.vsec[data-group="done"] .vsec-h .dot { background: var(--ok); }
+.vsec-h b {
+  min-width: 22px; padding: 1px 8px; border-radius: 999px; text-align: center;
+  font-size: 12px; font-weight: 800; background: var(--surface); color: var(--muted);
+  border: 1px solid var(--line);
+}
+.vremark {
+  display: flex; gap: 6px; align-items: flex-start; margin-top: 6px; padding: 6px 9px;
+  border-radius: 10px; background: #fff7e0; color: #7a5200; font-size: 13px; line-height: 1.4;
+}
+@media (prefers-color-scheme: dark) {
+  .vremark { background: #3a2f12; color: #ffd98a; }
+}
+.vremark .ic { width: 14px; height: 14px; flex: none; margin-top: 2px; }
+.vremark span {
+  min-width: 0; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+}
+.vremark em { font-style: normal; font-weight: 800; }
 .vbadges { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: none; font-size: 12px; font-weight: 700; }
 
 .empty {
