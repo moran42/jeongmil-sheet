@@ -57,6 +57,7 @@ const app = $('#app');
 const S = {
   items: LS.get('sheet-items', []),
   vehicles: LS.get('sheet-vehicles', []),
+  notes: LS.get('sheet-notes', {}), // vehicleId -> [{item_id, note}] (서버 기준, 목록 표시용)
   cells: {}, // vehicleId -> { itemId: {status, value_text, note} }
   vid: null,
   q: '',
@@ -254,7 +255,29 @@ async function loadItems() {
   try { S.items = await api.listItems(); LS.set('sheet-items', S.items); S.netError = false; } catch { S.netError = true; }
 }
 async function loadVehicles() {
-  try { S.vehicles = await api.listVehicles(); LS.set('sheet-vehicles', S.vehicles); S.netError = false; } catch { S.netError = true; }
+  try { S.vehicles = await api.listVehicles(); LS.set('sheet-vehicles', S.vehicles); S.netError = false; } catch { S.netError = true; return; }
+  try {
+    const map = {};
+    for (const r of await api.listNotedResults()) (map[r.vehicle_id] ??= []).push({ item_id: r.item_id, note: r.note });
+    S.notes = map;
+    LS.set('sheet-notes', map);
+  } catch { /* 특이사항 표시만 건너뜁니다 */ }
+}
+
+// 차량 목록에 보여줄 특이사항: 차량 메모 + 항목별 메모(이 기기에서 연 차량은 최신 입력값 기준)
+function remarksFor(v) {
+  const parts = [];
+  const vnote = (v.note ?? '').trim();
+  if (vnote) parts.push(vnote);
+  const own = S.cells[v.id];
+  const byItem = new Map();
+  if (own) for (const [iid, c] of Object.entries(own)) byItem.set(iid, c.note);
+  else for (const n of S.notes[v.id] ?? []) byItem.set(n.item_id, n.note);
+  for (const it of S.items) {
+    const n = (byItem.get(it.id) ?? '').trim();
+    if (n) parts.push(`${it.part || it.criteria}: ${n}`);
+  }
+  return parts.map((t) => t.replace(/\s+/g, ' ')).join(' · ');
 }
 async function loadResults(vid) {
   S.cells[vid] ??= LS.get(`sheet-res-${vid}`, {});
@@ -321,6 +344,13 @@ window.addEventListener('hashchange', route);
 
 /* ───────────────────────── 홈 ───────────────────────── */
 const isComplete = (v) => v.total_items > 0 && v.done_items >= v.total_items;
+const isIdle = (v) => !isComplete(v) && !(v.done_items > 0);
+const isDoing = (v) => !isComplete(v) && v.done_items > 0;
+const VGROUPS = [
+  { key: 'doing', label: '진행 중', test: isDoing },
+  { key: 'idle', label: '미진행', test: isIdle },
+  { key: 'done', label: '완료', test: isComplete },
+];
 
 async function showHome(token) {
   const target = homeScroll; // 렌더 중 스크롤 이벤트에 덮어써지기 전에 기억
@@ -353,10 +383,10 @@ function renderHome(keepScroll = false) {
     <main class="home-main">
       <label class="searchbar">${icon('search')}<input id="q" type="search" inputmode="search" autocomplete="off" placeholder="차량 번호 · 지역 검색" value="${esc(S.q)}"></label>
       <div class="chips" role="group" aria-label="필터">
-        ${[['all', '전체'], ['todo', '진행 중'], ['done', '완료'], ['issue', '이상']]
+        ${[['all', '전체'], ['idle', '미진행'], ['doing', '진행 중'], ['done', '완료'], ['issue', '이상']]
     .map(([k, label]) => `<button class="chip" data-action="filter" data-filter="${k}" aria-pressed="${S.filter === k}">${label}</button>`).join('')}
       </div>
-      <ul class="vlist" id="vlist"></ul>
+      <div id="vlist"></div>
     </main>
     <button class="fab" data-action="add-vehicle">${icon('plus')}차량 추가</button>
     ${navHtml('home')}`;
@@ -364,11 +394,27 @@ function renderHome(keepScroll = false) {
   if (keepScroll) window.scrollTo(0, sc);
 }
 
+function vcardHtml(v) {
+  const pct = v.total_items ? Math.round((v.done_items / v.total_items) * 100) : 0;
+  const cls = v.ng_items > 0 ? 'issue' : isComplete(v) ? 'full' : '';
+  const remarks = remarksFor(v);
+  return `<li><a class="vcard" href="#/v/${encodeURIComponent(v.id)}">
+      <div class="ring ${cls}" style="--p:${pct}"><span>${pct}%</span></div>
+      <div class="vmain"><b class="vno">${esc(v.body_no)}</b>
+        <span class="vmeta">${esc(v.region || '지역 미입력')} · ${esc(fmtDate(v.inspected_on))}</span>
+        ${remarks ? `<p class="vremark">${icon('note')}<span><em>특이사항</em> ${esc(remarks)}</span></p>` : ''}</div>
+      <div class="vbadges">
+        ${v.ng_items > 0 ? `<span class="badge ng">이상 ${v.ng_items}</span>` : ''}
+        ${isComplete(v) ? '<span class="badge ok">완료</span>' : `<span class="muted">${v.done_items}/${v.total_items}</span>`}
+      </div></a></li>`;
+}
+
 function renderVehicleList() {
   const q = S.q.trim().toLowerCase();
   const list = S.vehicles.filter((v) => {
     if (q && !`${v.body_no} ${v.region}`.toLowerCase().includes(q)) return false;
-    if (S.filter === 'todo') return !isComplete(v);
+    if (S.filter === 'idle') return isIdle(v);
+    if (S.filter === 'doing') return isDoing(v);
     if (S.filter === 'done') return isComplete(v);
     if (S.filter === 'issue') return v.ng_items > 0;
     return true;
@@ -376,7 +422,7 @@ function renderVehicleList() {
   const el = $('#vlist');
   if (!el) return;
   if (!list.length) {
-    el.outerHTML = `<div class="empty" id="vlist">
+    el.innerHTML = `<div class="empty">
       <div class="emoji">${S.vehicles.length ? '🔍' : '🚗'}</div>
       <h3>${S.vehicles.length ? '조건에 맞는 차량이 없어요' : '아직 등록된 차량이 없어요'}</h3>
       <p>${S.vehicles.length ? '검색어나 필터를 바꿔 보세요.' : '차량 번호(Body No.)를 추가하면 바로 점검을 시작할 수 있어요.'}</p>
@@ -384,18 +430,13 @@ function renderVehicleList() {
     </div>`;
     return;
   }
-  if (el.tagName !== 'UL') el.outerHTML = '<ul class="vlist" id="vlist"></ul>';
-  $('#vlist').innerHTML = list.map((v) => {
-    const pct = v.total_items ? Math.round((v.done_items / v.total_items) * 100) : 0;
-    const cls = v.ng_items > 0 ? 'issue' : isComplete(v) ? 'full' : '';
-    return `<li><a class="vcard" href="#/v/${encodeURIComponent(v.id)}">
-      <div class="ring ${cls}" style="--p:${pct}"><span>${pct}%</span></div>
-      <div class="vmain"><b class="vno">${esc(v.body_no)}</b>
-        <span class="vmeta">${esc(v.region || '지역 미입력')} · ${esc(fmtDate(v.inspected_on))}</span></div>
-      <div class="vbadges">
-        ${v.ng_items > 0 ? `<span class="badge ng">이상 ${v.ng_items}</span>` : ''}
-        ${isComplete(v) ? '<span class="badge ok">완료</span>' : `<span class="muted">${v.done_items}/${v.total_items}</span>`}
-      </div></a></li>`;
+  el.innerHTML = VGROUPS.map((g) => {
+    const rows = list.filter(g.test);
+    if (!rows.length) return '';
+    return `<section class="vsec" data-group="${g.key}" aria-label="${g.label}">
+      <h2 class="vsec-h"><span class="dot"></span>${g.label}<b>${rows.length}</b></h2>
+      <ul class="vlist">${rows.map(vcardHtml).join('')}</ul>
+    </section>`;
   }).join('');
 }
 

@@ -57,6 +57,18 @@ export async function listAllResults() {
   }
 }
 
+// 메모가 적힌 칸만 가져옵니다(차량 목록의 특이사항 표시용).
+export async function listNotedResults() {
+  const out = [];
+  for (let offset = 0; ; offset += 1000) {
+    const rows = await req(
+      `sheet_results?select=vehicle_id,item_id,note&note=neq.&order=id.asc&limit=1000&offset=${offset}`,
+    );
+    out.push(...rows);
+    if (rows.length < 1000) return out;
+  }
+}
+
 export const addVehicles = (bodyNos, region, inspectedOn) =>
   req('rpc/sheet_add_vehicles', {
     method: 'POST',
